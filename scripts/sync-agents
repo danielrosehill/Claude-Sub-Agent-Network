@@ -1,0 +1,168 @@
+#!/bin/bash
+
+# sync-agents: Incrementally sync agent files from with-frontmatter to ~/.claude/agents/
+# Usage: ./sync-agents [--dry-run] [--force]
+
+set -e
+
+# Configuration
+SOURCE_DIR="$(dirname "$0")/../agents/with-frontmatter"
+TARGET_DIR="$HOME/.claude/agents"
+SCRIPT_DIR="$(dirname "$0")"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# Flags
+DRY_RUN=false
+FORCE=false
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --dry-run)
+            DRY_RUN=true
+            shift
+            ;;
+        --force)
+            FORCE=true
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: $0 [--dry-run] [--force]"
+            echo "  --dry-run  Show what would be copied without actually copying"
+            echo "  --force    Overwrite existing files even if they're newer"
+            echo "  --help     Show this help message"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            exit 1
+            ;;
+    esac
+done
+
+# Function to print colored output
+print_status() {
+    local color=$1
+    local message=$2
+    echo -e "${color}${message}${NC}"
+}
+
+# Function to check if file needs updating
+needs_update() {
+    local src_file=$1
+    local dst_file=$2
+    
+    # If destination doesn't exist, needs update
+    if [[ ! -f "$dst_file" ]]; then
+        return 0
+    fi
+    
+    # If force flag is set, always update
+    if [[ "$FORCE" == true ]]; then
+        return 0
+    fi
+    
+    # Compare modification times
+    if [[ "$src_file" -nt "$dst_file" ]]; then
+        return 0
+    fi
+    
+    return 1
+}
+
+# Function to copy file with directory creation
+copy_file() {
+    local src_file=$1
+    local dst_file=$2
+    local relative_path=$3
+    
+    if needs_update "$src_file" "$dst_file"; then
+        if [[ "$DRY_RUN" == true ]]; then
+            print_status "$BLUE" "Would copy: $relative_path"
+        else
+            # Create directory if it doesn't exist
+            local dst_dir=$(dirname "$dst_file")
+            mkdir -p "$dst_dir"
+            
+            # Copy the file
+            cp "$src_file" "$dst_file"
+            print_status "$GREEN" "Copied: $relative_path"
+        fi
+        return 0
+    else
+        if [[ "$DRY_RUN" == true ]]; then
+            print_status "$YELLOW" "Up to date: $relative_path"
+        fi
+        return 1
+    fi
+}
+
+# Main sync function
+sync_agents() {
+    local copied_count=0
+    local skipped_count=0
+    local total_count=0
+    
+    print_status "$BLUE" "Starting agent sync..."
+    print_status "$BLUE" "Source: $SOURCE_DIR"
+    print_status "$BLUE" "Target: $TARGET_DIR"
+    
+    if [[ "$DRY_RUN" == true ]]; then
+        print_status "$YELLOW" "DRY RUN MODE - No files will be modified"
+    fi
+    
+    # Check if source directory exists
+    if [[ ! -d "$SOURCE_DIR" ]]; then
+        print_status "$RED" "Error: Source directory does not exist: $SOURCE_DIR"
+        exit 1
+    fi
+    
+    # Create target directory if it doesn't exist
+    if [[ ! -d "$TARGET_DIR" ]] && [[ "$DRY_RUN" == false ]]; then
+        mkdir -p "$TARGET_DIR"
+        print_status "$GREEN" "Created target directory: $TARGET_DIR"
+    fi
+    
+    # Find all .md files in source directory
+    while IFS= read -r -d '' src_file; do
+        # Calculate relative path from source directory
+        relative_path="${src_file#$SOURCE_DIR/}"
+        dst_file="$TARGET_DIR/$relative_path"
+        
+        total_count=$((total_count + 1))
+        
+        if copy_file "$src_file" "$dst_file" "$relative_path"; then
+            copied_count=$((copied_count + 1))
+        else
+            skipped_count=$((skipped_count + 1))
+        fi
+        
+    done < <(find "$SOURCE_DIR" -name "*.md" -type f -print0)
+    
+    # Print summary
+    echo
+    print_status "$BLUE" "Sync complete!"
+    print_status "$GREEN" "Files processed: $total_count"
+    if [[ "$DRY_RUN" == true ]]; then
+        print_status "$BLUE" "Would copy: $copied_count"
+        print_status "$YELLOW" "Already up to date: $skipped_count"
+    else
+        print_status "$GREEN" "Copied: $copied_count"
+        print_status "$YELLOW" "Skipped (up to date): $skipped_count"
+    fi
+}
+
+# Verify we're in the right directory
+if [[ ! -f "$SCRIPT_DIR/../agents.json" ]]; then
+    print_status "$RED" "Error: This script must be run from the Claude-Sub-Agent-Network repository"
+    exit 1
+fi
+
+# Run the sync
+sync_agents

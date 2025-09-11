@@ -1,0 +1,87 @@
+{
+  "timestamps": [
+    "2025-09-11T00:20:43.021983+00:00"
+  ],
+  "total_counts": [
+    80
+  ],
+  "category_data": {
+    "Ideator": [
+      3
+    ],
+    "Handover": [
+      2
+    ],
+    "Seo": [
+      2
+    ],
+    "Deployment": [
+      3
+    ],
+    "Sysadmin": [
+      9
+    ],
+    "Ides": [
+      1
+    ],
+    "Jokes And Personalities": [
+      12
+    ],
+    "Code Editing": [
+      1
+    ],
+    "Ux": [
+      5
+    ],
+    "Copy And Writing": [
+      3
+    ],
+    "Documentation": [
+      4
+    ],
+    "Educational": [
+      5
+    ],
+    "Operations": [
+      6
+    ],
+    "Tasks": [
+      2
+    ],
+    "Web Development": [
+      1
+    ],
+    "Swarm Routers": [
+      1
+    ],
+    "Security": [
+      1
+    ],
+    "Development": [
+      3
+    ],
+    "Planners": [
+      2
+    ],
+    "Subdevelopers": [
+      3
+    ],
+    "Project Management": [
+      2
+    ],
+    "Stylistic": [
+      2
+    ],
+    "Github": [
+      7
+    ]
+  },
+  "metadata": {
+    "generated_at": "2025-09-11T00:20:48.093834+00:00",
+    "total_records": 1,
+    "date_range": {
+      "start": "2025-09-11T00:20:43.021983+00:00",
+      "end": "2025-09-11T00:20:43.021983+00:00"
+    }
+  }
+}
